@@ -24,9 +24,17 @@
 
     const CHAR_POOL =
         'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん' +
-        'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン' +
-        '一二三四五六七八九十本条項者当社利用契約規定同意権利義務責任損害賠償禁止事項変更通知情報管理' +
-        'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+        'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン';
+
+    const WORD_LIST = [
+        '契約', '規約', '同意', '承諾', '権利', '義務', '責任', '損害', '賠償',
+        '禁止', '事項', '変更', '通知', '情報', '管理', '利用', '当社', '甲',
+        '乙', '第三者', '本条', '前条', '規定', '定め', '解除', '解約', '無効',
+        '有効', '効力', '準拠', '法令', '遵守', '措置', '免責', '保証', '保護',
+        '取扱', '開示', '同項', '各号',
+        '、', '。', 'は', 'が', 'を', 'に', 'の', 'と', 'で', 'へ', 'から', 'まで',
+    ];
+    const WORD_PROBABILITY = 0.05;
 
     // Mulberry32 seeded PRNG
     function mulberry32(seed) {
@@ -58,7 +66,11 @@
         const len = MIN_LEN + Math.floor(rand() * (MAX_LEN - MIN_LEN + 1));
         let out = '';
         for (let i = 0; i < len; i++) {
-            out += CHAR_POOL[Math.floor(rand() * CHAR_POOL.length)];
+            if (rand() < WORD_PROBABILITY) {
+                out += WORD_LIST[Math.floor(rand() * WORD_LIST.length)];
+            } else {
+                out += CHAR_POOL[Math.floor(rand() * CHAR_POOL.length)];
+            }
         }
         return out;
     }
