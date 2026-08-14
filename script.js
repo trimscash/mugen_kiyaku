@@ -3,6 +3,21 @@
 
     const STORAGE_KEY = 'mugenKiyaku.agreeAllStatus.v1';
     const SITE_URL = 'https://mugen-kiyaku.trims.cash/';
+    const X_LOGO_PATH = 'M714.163 519.284L1160.89 0H1055.03L667.137 450.887L357.328 0H0L468.492 681.821L0 1226.37H105.866L515.491 750.218L842.672 1226.37H1200L714.137 519.284H714.163ZM569.165 687.828L521.697 619.934L144.011 79.6944H306.615L611.412 515.685L658.88 583.579L1055.08 1150.3H892.476L569.165 687.854V687.828Z';
+
+    function createXIcon() {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 1200 1227');
+        svg.setAttribute('width', '1200');
+        svg.setAttribute('height', '1227');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.classList.add('x-icon');
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', X_LOGO_PATH);
+        path.setAttribute('fill', 'currentColor');
+        svg.appendChild(path);
+        return svg;
+    }
     const MIN_LEN = 40;
     const MAX_LEN = 400;
     const BATCH_SIZE = 20;
@@ -196,11 +211,13 @@
         label.appendChild(document.createTextNode('この条項に同意する'));
 
         const shareBtn = document.createElement('a');
-        shareBtn.className = 'twitter-btn small';
+        shareBtn.className = 'twitter-btn small icon-only';
         shareBtn.href = tweetUrlForClause(index, text);
         shareBtn.target = '_blank';
         shareBtn.rel = 'noopener noreferrer';
-        shareBtn.textContent = 'Xでシェア';
+        shareBtn.setAttribute('aria-label', 'Xでシェア');
+        shareBtn.title = 'Xでシェア';
+        shareBtn.appendChild(createXIcon());
 
         controls.appendChild(label);
         controls.appendChild(shareBtn);

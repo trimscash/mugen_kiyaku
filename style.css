@@ -175,6 +175,24 @@ body {
     font-size: 0.8rem;
 }
 
+.twitter-btn.icon-only {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    flex: none;
+    background-color: #000;
+}
+
+.twitter-btn.icon-only:hover {
+    background-color: #1a1a1a;
+}
+
+.x-icon {
+    width: 16px;
+    height: auto;
+    color: #fff;
+}
+
 #sentinel {
     height: 1px;
 }
