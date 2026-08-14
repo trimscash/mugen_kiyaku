@@ -192,10 +192,28 @@ body {
     left: 0;
     width: 100%;
     display: flex;
-    justify-content: center;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
     padding: 14px 16px;
     background: linear-gradient(to top, var(--color-bg) 60%, transparent);
     z-index: 15;
+}
+
+#agree-all-check-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+}
+
+#agree-all-check-label input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
 }
 
 #agree-all-btn {
@@ -213,6 +231,18 @@ body {
 
 #agree-all-btn:hover {
     opacity: 0.92;
+}
+
+#warning-bar {
+    position: sticky;
+    top: 44px;
+    z-index: 18;
+    text-align: center;
+    padding: 10px 16px;
+    background-color: #b3261e;
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 700;
 }
 
 .hidden {

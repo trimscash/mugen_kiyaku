@@ -28,13 +28,19 @@
         </form>
     </div>
 
+    <div id="warning-bar" class="hidden">すべての条項に同意してください</div>
+
     <main id="main">
         <div id="clause-list"></div>
         <div id="sentinel"></div>
     </main>
 
     <div id="agree-all-bar">
-        <button id="agree-all-btn">すべての条項に同意する</button>
+        <label id="agree-all-check-label">
+            <input type="checkbox" id="agree-all-checkbox">
+            すべてに同意する
+        </label>
+        <button id="agree-all-btn">同意する</button>
     </div>
 
     <div id="complete-overlay" class="hidden">

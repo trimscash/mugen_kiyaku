@@ -69,6 +69,8 @@
     const jumpForm = document.getElementById('jump-form');
     const jumpInput = document.getElementById('jump-input');
     const agreeAllBtn = document.getElementById('agree-all-btn');
+    const agreeAllCheckbox = document.getElementById('agree-all-checkbox');
+    const warningBar = document.getElementById('warning-bar');
     const completeOverlay = document.getElementById('complete-overlay');
     const completeShareBtn = document.getElementById('complete-share-btn');
     const viewAgreedBtn = document.getElementById('view-agreed-btn');
@@ -103,6 +105,23 @@
         progressFill.style.width = `${Math.min(100, Math.round(ratio * 100))}%`;
     }
 
+    let warningTimer = null;
+    function showWarning() {
+        warningBar.classList.remove('hidden');
+        clearTimeout(warningTimer);
+        warningTimer = setTimeout(() => {
+            warningBar.classList.add('hidden');
+        }, 4000);
+    }
+
+    function allSeenAgreed() {
+        if (seen.size === 0) return false;
+        for (const idx of seen) {
+            if (!agreed.has(idx)) return false;
+        }
+        return true;
+    }
+
     function buildClauseElement(index) {
         const text = generateClauseText(index);
         const wrapper = document.createElement('section');
@@ -125,12 +144,19 @@
         label.className = 'agree-label';
         const checkbox = document.createElement('input');
         checkbox.type = 'checkbox';
-        checkbox.checked = agreed.has(index);
+        checkbox.checked = agreed.has(index) || agreeAllCheckbox.checked;
+        if (checkbox.checked) {
+            agreed.add(index);
+        }
         checkbox.addEventListener('change', () => {
             if (checkbox.checked) {
                 agreed.add(index);
             } else {
                 agreed.delete(index);
+                if (agreeAllCheckbox.checked) {
+                    agreeAllCheckbox.checked = false;
+                    showWarning();
+                }
             }
             saveAgreed(agreed);
             updateCounters();
@@ -199,15 +225,25 @@
         }
     });
 
-    agreeAllBtn.addEventListener('click', () => {
-        for (const idx of seen) {
-            agreed.add(idx);
+    agreeAllCheckbox.addEventListener('change', () => {
+        if (agreeAllCheckbox.checked) {
+            for (const idx of seen) {
+                agreed.add(idx);
+            }
+            document.querySelectorAll('.clause input[type="checkbox"]').forEach((cb) => {
+                cb.checked = true;
+            });
+            saveAgreed(agreed);
+            updateCounters();
+            warningBar.classList.add('hidden');
         }
-        document.querySelectorAll('.clause input[type="checkbox"]').forEach((cb) => {
-            cb.checked = true;
-        });
-        saveAgreed(agreed);
-        updateCounters();
+    });
+
+    agreeAllBtn.addEventListener('click', () => {
+        if (!agreeAllCheckbox.checked || !allSeenAgreed()) {
+            showWarning();
+            return;
+        }
         completeOverlay.classList.remove('hidden');
     });
 
