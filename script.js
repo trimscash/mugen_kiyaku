@@ -90,7 +90,7 @@
         return url.toString();
     }
 
-    const TWEET_MAX_WEIGHT = 280;
+    const TWEET_MAX_WEIGHT = 270;
     const TCO_URL_WEIGHT = 23;
 
     function tweetCharWeight(ch) {
@@ -119,22 +119,21 @@
 
     function tweetUrlForClause(index, text) {
         const prefix = `【第${index}条】\n`;
-        const reserved = tweetWeight(prefix) + TCO_URL_WEIGHT + tweetCharWeight('\n');
+        const suffix = `\n${pageUrlForClause(index)}`;
+        const reserved = tweetWeight(prefix) + tweetCharWeight('\n') + TCO_URL_WEIGHT;
         const bodyLimit = TWEET_MAX_WEIGHT - reserved;
         const truncated = tweetWeight(text) > bodyLimit;
         const body = truncated ? truncateToWeight(text, bodyLimit - 1) + '…' : text;
-        const status = `${prefix}${body}`;
+        const status = `${prefix}${body}${suffix}`;
         const url = new URL('https://twitter.com/intent/tweet');
         url.searchParams.set('text', status);
-        url.searchParams.set('url', pageUrlForClause(index));
         return url.toString();
     }
 
     function tweetUrlForAllAgreed() {
-        const status = '無限規約のすべてに同意しました。';
+        const status = `無限規約のすべてに同意しました。\n${SITE_URL}`;
         const url = new URL('https://twitter.com/intent/tweet');
         url.searchParams.set('text', status);
-        url.searchParams.set('url', SITE_URL);
         return url.toString();
     }
 
