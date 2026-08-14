@@ -84,7 +84,7 @@
     const agreeAllStatus = loadAgreeAllStatus();
     const agreed = new Set();
     const seen = new Set();
-    let nextIndex = 0n;
+    let nextIndex = 1n;
     let loading = false;
 
     const clauseList = document.getElementById('clause-list');
@@ -257,7 +257,7 @@
     function jumpTo(index, updateUrl = true) {
         clauseList.innerHTML = '';
         seen.clear();
-        nextIndex = index < 0n ? 0n : index;
+        nextIndex = index < 1n ? 1n : index;
         loadMore();
         requestAnimationFrame(() => {
             requestAnimationFrame(() => scrollToClause(index));
