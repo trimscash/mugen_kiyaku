@@ -227,6 +227,13 @@ body {
     opacity: 0.92;
 }
 
+#agree-status {
+    margin: 0;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--color-accent);
+}
+
 #warning-bar {
     position: sticky;
     top: 55px;

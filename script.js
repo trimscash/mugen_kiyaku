@@ -1,7 +1,7 @@
 (() => {
     'use strict';
 
-    const STORAGE_KEY = 'mugenKiyaku.agreedIndices.v1';
+    const STORAGE_KEY = 'mugenKiyaku.agreeAllStatus.v1';
     const MIN_LEN = 40;
     const MAX_LEN = 400;
     const BATCH_SIZE = 20;
@@ -47,21 +47,26 @@
         return out;
     }
 
-    function loadAgreed() {
+    function loadAgreeAllStatus() {
         try {
             const raw = localStorage.getItem(STORAGE_KEY);
-            if (!raw) return new Set();
-            return new Set(JSON.parse(raw).map((s) => BigInt(s)));
+            if (!raw) return { agreedAll: false, count: 0 };
+            const parsed = JSON.parse(raw);
+            return {
+                agreedAll: Boolean(parsed.agreedAll),
+                count: Number.isFinite(parsed.count) ? parsed.count : 0,
+            };
         } catch (e) {
-            return new Set();
+            return { agreedAll: false, count: 0 };
         }
     }
 
-    function saveAgreed(set) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(set, String)));
+    function saveAgreeAllStatus(status) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(status));
     }
 
-    const agreed = loadAgreed();
+    const agreeAllStatus = loadAgreeAllStatus();
+    const agreed = new Set();
     const seen = new Set();
     let nextIndex = 0n;
     let loading = false;
@@ -72,6 +77,7 @@
     const jumpInput = document.getElementById('jump-input');
     const agreeAllBtn = document.getElementById('agree-all-btn');
     const agreeAllCheckbox = document.getElementById('agree-all-checkbox');
+    const agreeStatus = document.getElementById('agree-status');
     const warningBar = document.getElementById('warning-bar');
     const completeOverlay = document.getElementById('complete-overlay');
     const completeShareBtn = document.getElementById('complete-share-btn');
@@ -110,12 +116,13 @@
         }, 4000);
     }
 
-    function allSeenAgreed() {
-        if (seen.size === 0) return false;
-        for (const idx of seen) {
-            if (!agreed.has(idx)) return false;
+    function updateAgreeStatusDisplay() {
+        if (agreeAllStatus.agreedAll) {
+            agreeStatus.textContent = `すべての条項に同意済みです(${agreeAllStatus.count}回目)`;
+            agreeStatus.classList.remove('hidden');
+        } else {
+            agreeStatus.classList.add('hidden');
         }
-        return true;
     }
 
     function buildClauseElement(index) {
@@ -154,7 +161,6 @@
                     showWarning();
                 }
             }
-            saveAgreed(agreed);
         });
         label.appendChild(checkbox);
         label.appendChild(document.createTextNode('この条項に同意する'));
@@ -248,16 +254,19 @@
             document.querySelectorAll('.clause input[type="checkbox"]').forEach((cb) => {
                 cb.checked = true;
             });
-            saveAgreed(agreed);
             warningBar.classList.add('hidden');
         }
     });
 
     agreeAllBtn.addEventListener('click', () => {
-        if (!agreeAllCheckbox.checked || !allSeenAgreed()) {
+        if (!agreeAllCheckbox.checked) {
             showWarning();
             return;
         }
+        agreeAllStatus.agreedAll = true;
+        agreeAllStatus.count += 1;
+        saveAgreeAllStatus(agreeAllStatus);
+        updateAgreeStatusDisplay();
         completeOverlay.classList.remove('hidden');
     });
 
@@ -276,6 +285,11 @@
     }
 
     // initial load
+    if (agreeAllStatus.agreedAll) {
+        agreeAllCheckbox.checked = true;
+    }
+    updateAgreeStatusDisplay();
+
     const queryIndex = indexFromQuery();
     if (queryIndex !== null) {
         jumpInput.value = String(queryIndex);
