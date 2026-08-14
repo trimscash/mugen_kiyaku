@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>無限規約同意</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <header id="header">
+        <h1>利用規約</h1>
+        <p class="lead">本サービスをご利用いただくには、以下のすべての条項にご同意いただく必要があります。</p>
+    </header>
+
+    <div id="progress-bar">
+        <div id="progress-fill"></div>
+    </div>
+
+    <div id="toolbar">
+        <div id="counter">同意済み: <span id="agreed-count">0</span> / 閲覧済み: <span id="seen-count">0</span></div>
+        <form id="jump-form">
+            <label for="jump-input">第</label>
+            <input type="number" id="jump-input" min="0" step="1" value="0">
+            <label for="jump-input">条へ移動</label>
+            <button type="submit">移動</button>
+        </form>
+    </div>
+
+    <main id="main">
+        <div id="clause-list"></div>
+        <div id="sentinel"></div>
+    </main>
+
+    <div id="agree-all-bar">
+        <button id="agree-all-btn">すべての条項に同意する</button>
+    </div>
+
+    <div id="complete-overlay" class="hidden">
+        <div class="complete-card">
+            <h2>すべての条項に同意しました</h2>
+            <p>ご同意ありがとうございます。以下から共有、または同意した規約の一覧をご確認いただけます。</p>
+            <div class="complete-actions">
+                <button id="complete-share-btn" class="twitter-btn">同意したことをXでシェア</button>
+                <button id="view-agreed-btn">同意した規約を見る</button>
+                <button id="close-complete-btn">閉じる</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="agreed-overlay" class="hidden">
+        <div class="agreed-panel">
+            <div class="agreed-header">
+                <h2>同意した規約一覧</h2>
+                <button id="close-agreed-btn">閉じる</button>
+            </div>
+            <div id="agreed-list"></div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
