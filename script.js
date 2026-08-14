@@ -2,6 +2,7 @@
     'use strict';
 
     const STORAGE_KEY = 'mugenKiyaku.agreeAllStatus.v1';
+    const SITE_URL = 'https://mugen-kiyaku.trims.cash/';
     const MIN_LEN = 40;
     const MAX_LEN = 400;
     const BATCH_SIZE = 20;
@@ -84,15 +85,45 @@
     const closeCompleteBtn = document.getElementById('close-complete-btn');
 
     function pageUrlForClause(index) {
-        const url = new URL(location.href.split('#')[0].split('?')[0]);
+        const url = new URL(SITE_URL);
         url.searchParams.set('clause', String(index));
         return url.toString();
     }
 
+    const TWEET_MAX_WEIGHT = 280;
+    const TCO_URL_WEIGHT = 23;
+
+    function tweetCharWeight(ch) {
+        return ch.codePointAt(0) > 0x1000 ? 2 : 1;
+    }
+
+    function tweetWeight(str) {
+        let weight = 0;
+        for (const ch of str) {
+            weight += tweetCharWeight(ch);
+        }
+        return weight;
+    }
+
+    function truncateToWeight(str, maxWeight) {
+        let weight = 0;
+        let result = '';
+        for (const ch of str) {
+            const w = tweetCharWeight(ch);
+            if (weight + w > maxWeight) break;
+            weight += w;
+            result += ch;
+        }
+        return result;
+    }
+
     function tweetUrlForClause(index, text) {
-        const limit = 260;
-        const body = text.length > limit ? text.slice(0, limit) + '…' : text;
-        const status = `【第${index}条】\n${body}`;
+        const prefix = `【第${index}条】\n`;
+        const reserved = tweetWeight(prefix) + TCO_URL_WEIGHT + tweetCharWeight('\n');
+        const bodyLimit = TWEET_MAX_WEIGHT - reserved;
+        const truncated = tweetWeight(text) > bodyLimit;
+        const body = truncated ? truncateToWeight(text, bodyLimit - 1) + '…' : text;
+        const status = `${prefix}${body}`;
         const url = new URL('https://twitter.com/intent/tweet');
         url.searchParams.set('text', status);
         url.searchParams.set('url', pageUrlForClause(index));
@@ -103,7 +134,7 @@
         const status = '無限規約のすべてに同意しました。';
         const url = new URL('https://twitter.com/intent/tweet');
         url.searchParams.set('text', status);
-        url.searchParams.set('url', location.href.split('#')[0].split('?')[0]);
+        url.searchParams.set('url', SITE_URL);
         return url.toString();
     }
 
