@@ -14,15 +14,12 @@
         <p class="lead">本サービスをご利用いただくには、以下のすべての条項にご同意いただく必要があります。</p>
     </header>
 
-    <div id="progress-bar">
-        <div id="progress-fill"></div>
-    </div>
+    <div id="progress-bar"></div>
 
     <div id="toolbar">
-        <div id="counter">同意済み: <span id="agreed-count">0</span> / 閲覧済み: <span id="seen-count">0</span></div>
         <form id="jump-form">
             <label for="jump-input">第</label>
-            <input type="number" id="jump-input" min="0" step="1" value="0">
+            <input type="text" inputmode="numeric" pattern="\d*" id="jump-input" value="0">
             <label for="jump-input">条へ移動</label>
             <button type="submit">移動</button>
         </form>
@@ -46,22 +43,11 @@
     <div id="complete-overlay" class="hidden">
         <div class="complete-card">
             <h2>すべての条項に同意しました</h2>
-            <p>ご同意ありがとうございます。以下から共有、または同意した規約の一覧をご確認いただけます。</p>
+            <p>ご同意ありがとうございます。以下から共有いただけます。</p>
             <div class="complete-actions">
                 <button id="complete-share-btn" class="twitter-btn">同意したことをXでシェア</button>
-                <button id="view-agreed-btn">同意した規約を見る</button>
                 <button id="close-complete-btn">閉じる</button>
             </div>
-        </div>
-    </div>
-
-    <div id="agreed-overlay" class="hidden">
-        <div class="agreed-panel">
-            <div class="agreed-header">
-                <h2>同意した規約一覧</h2>
-                <button id="close-agreed-btn">閉じる</button>
-            </div>
-            <div id="agreed-list"></div>
         </div>
     </div>
 

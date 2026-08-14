@@ -25,10 +25,15 @@
     }
 
     function hashSeed(index) {
-        let h = 2166136261 ^ index;
-        h = Math.imul(h, 16777619);
+        const str = String(index);
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+            h ^= str.charCodeAt(i);
+            h = Math.imul(h, 16777619);
+        }
         h ^= h >>> 13;
         h = Math.imul(h, 16777619);
+        h ^= h >>> 16;
         return h >>> 0;
     }
 
@@ -46,26 +51,23 @@
         try {
             const raw = localStorage.getItem(STORAGE_KEY);
             if (!raw) return new Set();
-            return new Set(JSON.parse(raw));
+            return new Set(JSON.parse(raw).map((s) => BigInt(s)));
         } catch (e) {
             return new Set();
         }
     }
 
     function saveAgreed(set) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(set)));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(set, String)));
     }
 
     const agreed = loadAgreed();
     const seen = new Set();
-    let nextIndex = 0;
+    let nextIndex = 0n;
     let loading = false;
 
     const clauseList = document.getElementById('clause-list');
     const sentinel = document.getElementById('sentinel');
-    const agreedCountEl = document.getElementById('agreed-count');
-    const seenCountEl = document.getElementById('seen-count');
-    const progressFill = document.getElementById('progress-fill');
     const jumpForm = document.getElementById('jump-form');
     const jumpInput = document.getElementById('jump-input');
     const agreeAllBtn = document.getElementById('agree-all-btn');
@@ -73,11 +75,13 @@
     const warningBar = document.getElementById('warning-bar');
     const completeOverlay = document.getElementById('complete-overlay');
     const completeShareBtn = document.getElementById('complete-share-btn');
-    const viewAgreedBtn = document.getElementById('view-agreed-btn');
     const closeCompleteBtn = document.getElementById('close-complete-btn');
-    const agreedOverlay = document.getElementById('agreed-overlay');
-    const agreedList = document.getElementById('agreed-list');
-    const closeAgreedBtn = document.getElementById('close-agreed-btn');
+
+    function pageUrlForClause(index) {
+        const url = new URL(location.href.split('#')[0].split('?')[0]);
+        url.searchParams.set('clause', String(index));
+        return url.toString();
+    }
 
     function tweetUrlForClause(index, text) {
         const limit = 260;
@@ -85,24 +89,16 @@
         const status = `【第${index}条】\n${body}`;
         const url = new URL('https://twitter.com/intent/tweet');
         url.searchParams.set('text', status);
-        url.searchParams.set('url', location.href.split('#')[0] + `#clause-${index}`);
+        url.searchParams.set('url', pageUrlForClause(index));
         return url.toString();
     }
 
     function tweetUrlForAllAgreed() {
-        const count = agreed.size;
-        const status = `無限規約の${count}件の条項すべてに同意しました。`;
+        const status = '無限規約のすべてに同意しました。';
         const url = new URL('https://twitter.com/intent/tweet');
         url.searchParams.set('text', status);
-        url.searchParams.set('url', location.href.split('#')[0]);
+        url.searchParams.set('url', location.href.split('#')[0].split('?')[0]);
         return url.toString();
-    }
-
-    function updateCounters() {
-        agreedCountEl.textContent = String(agreed.size);
-        seenCountEl.textContent = String(seen.size);
-        const ratio = seen.size === 0 ? 0 : agreed.size / seen.size;
-        progressFill.style.width = `${Math.min(100, Math.round(ratio * 100))}%`;
     }
 
     let warningTimer = null;
@@ -159,7 +155,6 @@
                 }
             }
             saveAgreed(agreed);
-            updateCounters();
         });
         label.appendChild(checkbox);
         label.appendChild(document.createTextNode('この条項に同意する'));
@@ -184,27 +179,41 @@
 
     function appendBatch(startIndex, count) {
         const frag = document.createDocumentFragment();
-        for (let i = 0; i < count; i++) {
+        for (let i = 0n; i < count; i++) {
             frag.appendChild(buildClauseElement(startIndex + i));
         }
         clauseList.appendChild(frag);
         nextIndex = startIndex + count;
-        updateCounters();
     }
 
     function loadMore() {
         if (loading) return;
         loading = true;
-        appendBatch(nextIndex, BATCH_SIZE);
+        appendBatch(nextIndex, BigInt(BATCH_SIZE));
         loading = false;
     }
 
-    function jumpTo(index) {
+    function scrollToClause(index) {
+        const target = document.getElementById(`clause-${index}`);
+        if (!target) return;
+        const stickyOffset = document.getElementById('toolbar').getBoundingClientRect().bottom;
+        const top = target.getBoundingClientRect().top + window.scrollY - stickyOffset - 10;
+        window.scrollTo({ top, behavior: 'instant' in window ? 'instant' : 'auto' });
+    }
+
+    function jumpTo(index, updateUrl = true) {
         clauseList.innerHTML = '';
         seen.clear();
-        nextIndex = Math.max(0, index);
+        nextIndex = index < 0n ? 0n : index;
         loadMore();
-        window.scrollTo({ top: clauseList.offsetTop - 10, behavior: 'instant' in window ? 'instant' : 'auto' });
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => scrollToClause(index));
+        });
+        if (updateUrl) {
+            const url = new URL(location.href);
+            url.searchParams.set('clause', String(index));
+            history.replaceState(null, '', url);
+        }
     }
 
     const observer = new IntersectionObserver((entries) => {
@@ -217,10 +226,16 @@
 
     observer.observe(sentinel);
 
+    function parseIndex(raw) {
+        const trimmed = raw.trim();
+        if (!/^\d+$/.test(trimmed)) return null;
+        return BigInt(trimmed);
+    }
+
     jumpForm.addEventListener('submit', (e) => {
         e.preventDefault();
-        const value = parseInt(jumpInput.value, 10);
-        if (Number.isFinite(value) && value >= 0) {
+        const value = parseIndex(jumpInput.value);
+        if (value !== null) {
             jumpTo(value);
         }
     });
@@ -234,7 +249,6 @@
                 cb.checked = true;
             });
             saveAgreed(agreed);
-            updateCounters();
             warningBar.classList.add('hidden');
         }
     });
@@ -255,51 +269,20 @@
         completeOverlay.classList.add('hidden');
     });
 
-    function renderAgreedList() {
-        agreedList.innerHTML = '';
-        const sorted = Array.from(agreed).sort((a, b) => a - b);
-        if (sorted.length === 0) {
-            const empty = document.createElement('p');
-            empty.textContent = '同意した規約はまだありません。';
-            agreedList.appendChild(empty);
-            return;
-        }
-        for (const index of sorted) {
-            const text = generateClauseText(index);
-            const item = document.createElement('div');
-            item.className = 'agreed-item';
-
-            const title = document.createElement('h4');
-            title.textContent = `第${index}条`;
-
-            const body = document.createElement('p');
-            body.textContent = text;
-
-            const shareBtn = document.createElement('a');
-            shareBtn.className = 'twitter-btn small';
-            shareBtn.href = tweetUrlForClause(index, text);
-            shareBtn.target = '_blank';
-            shareBtn.rel = 'noopener noreferrer';
-            shareBtn.textContent = 'Xでシェア';
-
-            item.appendChild(title);
-            item.appendChild(body);
-            item.appendChild(shareBtn);
-            agreedList.appendChild(item);
-        }
+    function indexFromQuery() {
+        const raw = new URLSearchParams(location.search).get('clause');
+        if (raw === null) return null;
+        return parseIndex(raw);
     }
 
-    viewAgreedBtn.addEventListener('click', () => {
-        renderAgreedList();
-        completeOverlay.classList.add('hidden');
-        agreedOverlay.classList.remove('hidden');
-    });
-
-    closeAgreedBtn.addEventListener('click', () => {
-        agreedOverlay.classList.add('hidden');
-    });
-
     // initial load
-    loadMore();
-    loadMore();
+    const queryIndex = indexFromQuery();
+    if (queryIndex !== null) {
+        jumpInput.value = String(queryIndex);
+        jumpTo(queryIndex, false);
+        window.addEventListener('load', () => scrollToClause(queryIndex));
+    } else {
+        loadMore();
+        loadMore();
+    }
 })();
