@@ -76,8 +76,23 @@ body {
     gap: 6px;
 }
 
+#jump-form label,
+#jump-form button {
+    white-space: nowrap;
+}
+
+#chapter-select {
+    padding: 4px;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    font-size: 0.9rem;
+}
+
 #jump-form input {
     width: 90px;
+    min-width: 0;
     padding: 4px 8px;
     border: 1px solid var(--color-border);
     border-radius: 4px;
@@ -104,6 +119,12 @@ body {
     padding: 24px 16px;
 }
 
+#chapter-heading {
+    margin: 0 0 16px;
+    font-size: 1.2rem;
+    text-align: center;
+}
+
 .clause {
     background-color: var(--color-surface);
     border: 1px solid var(--color-border);
@@ -125,6 +146,10 @@ body {
     line-height: 1.8;
     word-break: break-all;
     color: var(--color-text);
+}
+
+.clause-ref {
+    color: var(--color-accent);
 }
 
 .clause-controls {
