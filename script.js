@@ -455,7 +455,8 @@
     function parseIndex(raw) {
         const trimmed = raw.trim();
         if (!/^\d+$/.test(trimmed)) return null;
-        return BigInt(trimmed);
+        const index = BigInt(trimmed);
+        return index >= 1n ? index : null;
     }
 
     jumpForm.addEventListener('submit', (e) => {
@@ -526,9 +527,18 @@
     });
 
     // initial load
-    CHAPTERS.forEach((_, i) => {
-        chapterSelect.add(new Option(`第${i + 1}章`, String(i + 1)));
-    });
+    // 章や条の指定が無効なら1として扱い、URLも合わせる
+    function normalizeUrl() {
+        const params = new URLSearchParams(location.search);
+        const badChapter = params.has('chapter') && chapterFromQuery() === null;
+        const badClause = params.has('clause') && indexFromQuery() === null;
+        if (!badChapter && !badClause) return;
+        const url = new URL(location.href);
+        setClauseParams(url, chapterFromQuery() ?? 1, indexFromQuery() ?? 1n);
+        history.replaceState(null, '', url);
+    }
+
+    normalizeUrl();
     setChapter(chapterFromQuery() ?? 1);
 
     if (agreeAllStatus.agreedAll) {

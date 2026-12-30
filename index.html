@@ -20,7 +20,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
     <link rel="icon" type="image/png" sizes="192x192" href="images/favicon-192.png">
     <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=2">
 </head>
 
 <body>
@@ -33,7 +33,16 @@
 
     <div id="toolbar">
         <form id="jump-form">
-            <select id="chapter-select" aria-label="章" autocomplete="off"></select>
+            <label for="chapter-select">第</label>
+            <select id="chapter-select" autocomplete="off">
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+                <option value="6">6</option>
+            </select>
+            <label for="chapter-select">章</label>
             <label for="jump-input">第</label>
             <input type="text" inputmode="numeric" pattern="\d*" id="jump-input" value="1">
             <label for="jump-input">条へ移動</label>
@@ -44,7 +53,7 @@
     <div id="warning-bar" class="hidden">すべての条項に同意してください</div>
 
     <main id="main">
-        <h2 id="chapter-heading"></h2>
+        <h2 id="chapter-heading">第1章</h2>
         <div id="clause-list"></div>
         <div id="sentinel"></div>
     </main>
@@ -69,7 +78,7 @@
         </div>
     </div>
 
-    <script src="script.js"></script>
+    <script src="script.js?v=2"></script>
 </body>
 
 </html>
