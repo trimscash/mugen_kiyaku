@@ -100,14 +100,19 @@
     const REFERENCE_PROVISO = 'ただし、{ref}に別段の定めがある場合は、この限りでない。';
     const REFERENCE_MAX_DIGITS = 12;
 
+    // 重複は出やすさの重み
+    const LATIN_SEPARATORS = { probability: 0.18, list: [' ', ' ', ' ', ' ', ' ', ' ', ', ', '. '] };
+    const JAPANESE_SEPARATORS = { probability: 0.08, list: ['、', '、', '。', '\u3000'] };
+
     // 各章はそれぞれ第1条から無限に続く
+    // idは本文のシードになるので、順番を入れ替えてもidを変えなければ本文は変わらない
     const CHAPTERS = [
-        { generate: (rand) => generateRandomText(rand, KANA_POOL + '、。', WORD_PROBABILITY) },
-        { generate: (rand) => generateRandomText(rand, ALPHABET_POOL, 0) },
-        { generate: (rand) => generateRandomText(rand, KANA_POOL, 0) },
-        { generate: (rand) => generateRandomText(rand, KANJI_POOL, 0) },
-        { generate: generateRedactedText },
-        { generate: generateReferenceText, linkReferences: true },
+        { id: 'original', generate: (rand) => generateRandomText(rand, KANA_POOL + '、。', WORD_PROBABILITY) },
+        { id: 'reference', generate: generateReferenceText, linkReferences: true },
+        { id: 'redacted', generate: generateRedactedText },
+        { id: 'kanji', generate: (rand) => generateRandomText(rand, KANJI_POOL, 0, JAPANESE_SEPARATORS) },
+        { id: 'alphabet', generate: (rand) => generateRandomText(rand, ALPHABET_POOL, 0, LATIN_SEPARATORS) },
+        { id: 'kana', generate: (rand) => generateRandomText(rand, KANA_POOL, 0, JAPANESE_SEPARATORS) },
     ];
 
     // Mulberry32 seeded PRNG
@@ -138,11 +143,19 @@
         return list[Math.floor(rand() * list.length)];
     }
 
-    function generateRandomText(rand, charPool, wordProbability) {
+    function generateRandomText(rand, charPool, wordProbability, separators = null) {
         const len = MIN_LEN + Math.floor(rand() * (MAX_LEN - MIN_LEN + 1));
         let out = '';
+        let canSeparate = false;
         for (let i = 0; i < len; i++) {
+            // 区切りは先頭・末尾に置かず、連続もさせない
+            if (separators && canSeparate && i < len - 1 && rand() < separators.probability) {
+                out += pick(rand, separators.list);
+                canSeparate = false;
+                continue;
+            }
             out += rand() < wordProbability ? pick(rand, WORD_LIST) : pick(rand, charPool);
+            canSeparate = true;
         }
         return out;
     }
@@ -180,9 +193,10 @@
     }
 
     function generateClauseText(chapter, index) {
-        // 第1章は章の導入前に共有されたURLの本文が変わらないよう、条番号だけをシードにする
-        const seed = chapter === 1 ? String(index) : `${chapter}:${index}`;
-        return CHAPTERS[chapter - 1].generate(mulberry32(hashSeed(seed)));
+        const { id, generate } = CHAPTERS[chapter - 1];
+        // 章の導入前に共有されたURLの本文が変わらないよう、もとの規約は条番号だけをシードにする
+        const seed = id === 'original' ? String(index) : `${id}:${index}`;
+        return generate(mulberry32(hashSeed(seed)));
     }
 
     function loadAgreeAllStatus() {
@@ -455,7 +469,8 @@
     function parseIndex(raw) {
         const trimmed = raw.trim();
         if (!/^\d+$/.test(trimmed)) return null;
-        return BigInt(trimmed);
+        const index = BigInt(trimmed);
+        return index >= 1n ? index : null;
     }
 
     jumpForm.addEventListener('submit', (e) => {
@@ -526,9 +541,18 @@
     });
 
     // initial load
-    CHAPTERS.forEach((_, i) => {
-        chapterSelect.add(new Option(`第${i + 1}章`, String(i + 1)));
-    });
+    // 章や条の指定が無効なら1として扱い、URLも合わせる
+    function normalizeUrl() {
+        const params = new URLSearchParams(location.search);
+        const badChapter = params.has('chapter') && chapterFromQuery() === null;
+        const badClause = params.has('clause') && indexFromQuery() === null;
+        if (!badChapter && !badClause) return;
+        const url = new URL(location.href);
+        setClauseParams(url, chapterFromQuery() ?? 1, indexFromQuery() ?? 1n);
+        history.replaceState(null, '', url);
+    }
+
+    normalizeUrl();
     setChapter(chapterFromQuery() ?? 1);
 
     if (agreeAllStatus.agreedAll) {

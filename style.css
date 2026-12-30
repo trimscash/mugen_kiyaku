@@ -364,5 +364,11 @@ body {
 
     #jump-form {
         justify-content: center;
+        gap: 4px;
+    }
+
+    #jump-form input {
+        flex: 0 1 90px;
+        width: 0;
     }
 }
