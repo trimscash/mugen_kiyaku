@@ -105,13 +105,14 @@
     const JAPANESE_SEPARATORS = { probability: 0.08, list: ['、', '、', '。', '\u3000'] };
 
     // 各章はそれぞれ第1条から無限に続く
+    // idは本文のシードになるので、順番を入れ替えてもidを変えなければ本文は変わらない
     const CHAPTERS = [
-        { generate: (rand) => generateRandomText(rand, KANA_POOL + '、。', WORD_PROBABILITY) },
-        { generate: (rand) => generateRandomText(rand, ALPHABET_POOL, 0, LATIN_SEPARATORS) },
-        { generate: (rand) => generateRandomText(rand, KANA_POOL, 0, JAPANESE_SEPARATORS) },
-        { generate: (rand) => generateRandomText(rand, KANJI_POOL, 0, JAPANESE_SEPARATORS) },
-        { generate: generateRedactedText },
-        { generate: generateReferenceText, linkReferences: true },
+        { id: 'original', generate: (rand) => generateRandomText(rand, KANA_POOL + '、。', WORD_PROBABILITY) },
+        { id: 'reference', generate: generateReferenceText, linkReferences: true },
+        { id: 'redacted', generate: generateRedactedText },
+        { id: 'kanji', generate: (rand) => generateRandomText(rand, KANJI_POOL, 0, JAPANESE_SEPARATORS) },
+        { id: 'alphabet', generate: (rand) => generateRandomText(rand, ALPHABET_POOL, 0, LATIN_SEPARATORS) },
+        { id: 'kana', generate: (rand) => generateRandomText(rand, KANA_POOL, 0, JAPANESE_SEPARATORS) },
     ];
 
     // Mulberry32 seeded PRNG
@@ -192,9 +193,10 @@
     }
 
     function generateClauseText(chapter, index) {
-        // 第1章は章の導入前に共有されたURLの本文が変わらないよう、条番号だけをシードにする
-        const seed = chapter === 1 ? String(index) : `${chapter}:${index}`;
-        return CHAPTERS[chapter - 1].generate(mulberry32(hashSeed(seed)));
+        const { id, generate } = CHAPTERS[chapter - 1];
+        // 章の導入前に共有されたURLの本文が変わらないよう、もとの規約は条番号だけをシードにする
+        const seed = id === 'original' ? String(index) : `${id}:${index}`;
+        return generate(mulberry32(hashSeed(seed)));
     }
 
     function loadAgreeAllStatus() {
