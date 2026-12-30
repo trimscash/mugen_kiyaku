@@ -214,7 +214,11 @@
     }
 
     function saveAgreeAllStatus(status) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(status));
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(status));
+        } catch (e) {
+            // 保存できない環境でも同意の操作は続けられるようにする
+        }
     }
 
     const agreeAllStatus = loadAgreeAllStatus();
@@ -255,6 +259,7 @@
 
     const TWEET_MAX_WEIGHT = 270;
     const TCO_URL_WEIGHT = 23;
+    const TWEET_INDEX_MAX_DIGITS = 60;
 
     function tweetCharWeight(ch) {
         return ch.codePointAt(0) > 0x1000 ? 2 : 1;
@@ -281,7 +286,11 @@
     }
 
     function tweetUrlForClause(chapter, index, text) {
-        const prefix = `【第${chapter}章 第${index}条】\n`;
+        const digits = String(index);
+        const shownIndex = digits.length > TWEET_INDEX_MAX_DIGITS
+            ? digits.slice(0, TWEET_INDEX_MAX_DIGITS) + '…'
+            : digits;
+        const prefix = `【第${chapter}章 第${shownIndex}条】\n`;
         const suffix = `\n${pageUrlForClause(chapter, index)}`;
         const reserved = tweetWeight(prefix) + tweetCharWeight('\n') + TCO_URL_WEIGHT;
         const bodyLimit = TWEET_MAX_WEIGHT - reserved;
@@ -319,7 +328,7 @@
     }
 
     // 「第N条」を同じ章のその条へのリンクにする
-    function appendLinkedText(parent, chapter, text) {
+    function appendLinkedText(parent, chapter, index, text) {
         for (const part of text.split(/(第\d+条)/)) {
             const match = part.match(/^第(\d+)条$/);
             if (!match) {
@@ -327,7 +336,10 @@
                 continue;
             }
             const target = BigInt(match[1]);
-            const url = new URL(location.pathname, location.href);
+            // パスだけを渡すと「//」始まりのときに別ホストと解釈されるため、現在のURLから作る
+            const url = new URL(location.href);
+            url.search = '';
+            url.hash = '';
             setClauseParams(url, chapter, target);
             const link = document.createElement('a');
             link.className = 'clause-ref';
@@ -337,6 +349,10 @@
                 // 新しいタブで開く操作はブラウザに任せる
                 if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
                 e.preventDefault();
+                // 「戻る」でリンク元の条に戻れるよう、移動前の位置を履歴に残す
+                const from = new URL(location.href);
+                setClauseParams(from, chapter, index);
+                history.replaceState(null, '', from);
                 history.pushState(null, '', url);
                 jumpInput.value = String(target);
                 jumpTo(target, false);
@@ -361,7 +377,7 @@
         const body = document.createElement('p');
         body.className = 'clause-body';
         if (CHAPTERS[chapter - 1].linkReferences) {
-            appendLinkedText(body, chapter, text);
+            appendLinkedText(body, chapter, index, text);
         } else {
             body.textContent = text;
         }
