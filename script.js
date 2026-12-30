@@ -22,10 +22,10 @@
     const MAX_LEN = 400;
     const BATCH_SIZE = 20;
 
-    const CHAR_POOL =
+    const KANA_POOL =
         'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん' +
-        'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン' +
-        '、。';
+        'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン';
+    const ALPHABET_POOL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 
     const WORD_LIST = [
         '契約', '規約', '同意', '承諾', '権利', '義務', '責任', '損害', '賠償',
@@ -40,6 +40,13 @@
     ];
     const WORD_PROBABILITY = 0.05;
 
+    // 各章はそれぞれ第1条から無限に続く
+    const CHAPTERS = [
+        { charPool: KANA_POOL + '、。', wordProbability: WORD_PROBABILITY },
+        { charPool: ALPHABET_POOL, wordProbability: 0 },
+        { charPool: KANA_POOL, wordProbability: 0 },
+    ];
+
     // Mulberry32 seeded PRNG
     function mulberry32(seed) {
         let a = seed >>> 0;
@@ -52,8 +59,7 @@
         };
     }
 
-    function hashSeed(index) {
-        const str = String(index);
+    function hashSeed(str) {
         let h = 2166136261;
         for (let i = 0; i < str.length; i++) {
             h ^= str.charCodeAt(i);
@@ -65,15 +71,17 @@
         return h >>> 0;
     }
 
-    function generateClauseText(index) {
-        const rand = mulberry32(hashSeed(index));
+    function generateClauseText(chapter, index) {
+        const { charPool, wordProbability } = CHAPTERS[chapter - 1];
+        // 第1章は章の導入前に共有されたURLの本文が変わらないよう、条番号だけをシードにする
+        const rand = mulberry32(hashSeed(chapter === 1 ? String(index) : `${chapter}:${index}`));
         const len = MIN_LEN + Math.floor(rand() * (MAX_LEN - MIN_LEN + 1));
         let out = '';
         for (let i = 0; i < len; i++) {
-            if (rand() < WORD_PROBABILITY) {
+            if (rand() < wordProbability) {
                 out += WORD_LIST[Math.floor(rand() * WORD_LIST.length)];
             } else {
-                out += CHAR_POOL[Math.floor(rand() * CHAR_POOL.length)];
+                out += charPool[Math.floor(rand() * charPool.length)];
             }
         }
         return out;
@@ -100,6 +108,7 @@
     const agreeAllStatus = loadAgreeAllStatus();
     const agreed = new Set();
     const seen = new Set();
+    let currentChapter = 1;
     let nextIndex = 1n;
     let loading = false;
 
@@ -107,6 +116,8 @@
     const sentinel = document.getElementById('sentinel');
     const jumpForm = document.getElementById('jump-form');
     const jumpInput = document.getElementById('jump-input');
+    const chapterSelect = document.getElementById('chapter-select');
+    const chapterHeading = document.getElementById('chapter-heading');
     const agreeAllBtn = document.getElementById('agree-all-btn');
     const agreeAllCheckbox = document.getElementById('agree-all-checkbox');
     const agreeStatus = document.getElementById('agree-status');
@@ -115,9 +126,18 @@
     const completeShareBtn = document.getElementById('complete-share-btn');
     const closeCompleteBtn = document.getElementById('close-complete-btn');
 
-    function pageUrlForClause(index) {
-        const url = new URL(SITE_URL);
+    function setClauseParams(url, chapter, index) {
+        if (chapter === 1) {
+            url.searchParams.delete('chapter');
+        } else {
+            url.searchParams.set('chapter', String(chapter));
+        }
         url.searchParams.set('clause', String(index));
+    }
+
+    function pageUrlForClause(chapter, index) {
+        const url = new URL(SITE_URL);
+        setClauseParams(url, chapter, index);
         return url.toString();
     }
 
@@ -148,9 +168,9 @@
         return result;
     }
 
-    function tweetUrlForClause(index, text) {
-        const prefix = `【第${index}条】\n`;
-        const suffix = `\n${pageUrlForClause(index)}`;
+    function tweetUrlForClause(chapter, index, text) {
+        const prefix = `【第${chapter}章 第${index}条】\n`;
+        const suffix = `\n${pageUrlForClause(chapter, index)}`;
         const reserved = tweetWeight(prefix) + tweetCharWeight('\n') + TCO_URL_WEIGHT;
         const bodyLimit = TWEET_MAX_WEIGHT - reserved;
         const truncated = tweetWeight(text) > bodyLimit;
@@ -187,7 +207,9 @@
     }
 
     function buildClauseElement(index) {
-        const text = generateClauseText(index);
+        const chapter = currentChapter;
+        const key = `${chapter}:${index}`;
+        const text = generateClauseText(chapter, index);
         const wrapper = document.createElement('section');
         wrapper.className = 'clause';
         wrapper.id = `clause-${index}`;
@@ -208,15 +230,15 @@
         label.className = 'agree-label';
         const checkbox = document.createElement('input');
         checkbox.type = 'checkbox';
-        checkbox.checked = agreed.has(index) || agreeAllCheckbox.checked;
+        checkbox.checked = agreed.has(key) || agreeAllCheckbox.checked;
         if (checkbox.checked) {
-            agreed.add(index);
+            agreed.add(key);
         }
         checkbox.addEventListener('change', () => {
             if (checkbox.checked) {
-                agreed.add(index);
+                agreed.add(key);
             } else {
-                agreed.delete(index);
+                agreed.delete(key);
                 if (agreeAllCheckbox.checked) {
                     agreeAllCheckbox.checked = false;
                     showWarning();
@@ -228,7 +250,7 @@
 
         const shareBtn = document.createElement('a');
         shareBtn.className = 'twitter-btn small icon-only';
-        shareBtn.href = tweetUrlForClause(index, text);
+        shareBtn.href = tweetUrlForClause(chapter, index, text);
         shareBtn.target = '_blank';
         shareBtn.rel = 'noopener noreferrer';
         shareBtn.setAttribute('aria-label', 'Xでシェア');
@@ -242,7 +264,7 @@
         wrapper.appendChild(body);
         wrapper.appendChild(controls);
 
-        seen.add(index);
+        seen.add(key);
         return wrapper;
     }
 
@@ -262,8 +284,14 @@
         loading = false;
     }
 
+    function setChapter(chapter) {
+        currentChapter = chapter;
+        chapterSelect.value = String(chapter);
+        chapterHeading.textContent = `第${chapter}章`;
+    }
+
     function scrollToClause(index) {
-        const target = document.getElementById(`clause-${index}`);
+        const target = index === 1n ? chapterHeading : document.getElementById(`clause-${index}`);
         if (!target) return;
         const stickyOffset = document.getElementById('toolbar').getBoundingClientRect().bottom;
         const top = target.getBoundingClientRect().top + window.scrollY - stickyOffset - 10;
@@ -280,7 +308,7 @@
         });
         if (updateUrl) {
             const url = new URL(location.href);
-            url.searchParams.set('clause', String(index));
+            setClauseParams(url, currentChapter, index);
             history.replaceState(null, '', url);
         }
     }
@@ -307,6 +335,12 @@
         if (value !== null) {
             jumpTo(value);
         }
+    });
+
+    chapterSelect.addEventListener('change', () => {
+        setChapter(Number(chapterSelect.value));
+        jumpInput.value = '1';
+        jumpTo(1n);
     });
 
     agreeAllCheckbox.addEventListener('change', () => {
@@ -347,7 +381,19 @@
         return parseIndex(raw);
     }
 
+    function chapterFromQuery() {
+        const raw = new URLSearchParams(location.search).get('chapter');
+        if (raw === null || !/^\d+$/.test(raw)) return null;
+        const chapter = Number(raw);
+        return chapter >= 1 && chapter <= CHAPTERS.length ? chapter : null;
+    }
+
     // initial load
+    CHAPTERS.forEach((_, i) => {
+        chapterSelect.add(new Option(`第${i + 1}章`, String(i + 1)));
+    });
+    setChapter(chapterFromQuery() ?? 1);
+
     if (agreeAllStatus.agreedAll) {
         agreeAllCheckbox.checked = true;
     }
