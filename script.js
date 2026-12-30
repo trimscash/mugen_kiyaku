@@ -26,6 +26,15 @@
         'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん' +
         'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン';
     const ALPHABET_POOL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+    // 英文での各文字の出現頻度（1万文字あたり）
+    const LETTER_FREQUENCIES = {
+        e: 1270, t: 906, a: 817, o: 751, i: 697, n: 675, s: 633, h: 609, r: 599,
+        d: 425, l: 403, c: 278, u: 276, m: 241, w: 236, f: 223, g: 202, y: 197,
+        p: 193, b: 149, v: 98, k: 77, j: 15, x: 15, q: 10, z: 7,
+    };
+    const ENGLISH_POOL = Object.entries(LETTER_FREQUENCIES)
+        .map(([letter, count]) => letter.repeat(count))
+        .join('');
 
     const WORD_LIST = [
         '契約', '規約', '同意', '承諾', '権利', '義務', '責任', '損害', '賠償',
@@ -102,6 +111,7 @@
 
     // 重複は出やすさの重み
     const LATIN_SEPARATORS = { probability: 0.18, list: [' ', ' ', ' ', ' ', ' ', ' ', ', ', '. '] };
+    const ENGLISH_SEPARATORS = { probability: 0.18, list: [...Array(16).fill(' '), ', ', '. '] };
     const JAPANESE_SEPARATORS = { probability: 0.08, list: ['、', '、', '。', '\u3000'] };
 
     // 各章はそれぞれ第1条から無限に続く
@@ -113,6 +123,7 @@
         { id: 'kanji', generate: (rand) => generateRandomText(rand, KANJI_POOL, 0, JAPANESE_SEPARATORS) },
         { id: 'alphabet', generate: (rand) => generateRandomText(rand, ALPHABET_POOL, 0, LATIN_SEPARATORS) },
         { id: 'kana', generate: (rand) => generateRandomText(rand, KANA_POOL, 0, JAPANESE_SEPARATORS) },
+        { id: 'english', generate: generateEnglishText },
     ];
 
     // Mulberry32 seeded PRNG
@@ -158,6 +169,11 @@
             canSeparate = true;
         }
         return out;
+    }
+
+    function generateEnglishText(rand) {
+        return generateRandomText(rand, ENGLISH_POOL, 0, ENGLISH_SEPARATORS)
+            .replace(/(^|\. )([a-z])/g, (match) => match.toUpperCase());
     }
 
     // 元の文言はDOMにも共有文にも残さず、生成時点で█に置き換える
