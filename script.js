@@ -100,12 +100,16 @@
     const REFERENCE_PROVISO = 'ただし、{ref}に別段の定めがある場合は、この限りでない。';
     const REFERENCE_MAX_DIGITS = 12;
 
+    // 重複は出やすさの重み
+    const LATIN_SEPARATORS = { probability: 0.18, list: [' ', ' ', ' ', ' ', ' ', ' ', ', ', '. '] };
+    const JAPANESE_SEPARATORS = { probability: 0.08, list: ['、', '、', '。', '\u3000'] };
+
     // 各章はそれぞれ第1条から無限に続く
     const CHAPTERS = [
         { generate: (rand) => generateRandomText(rand, KANA_POOL + '、。', WORD_PROBABILITY) },
-        { generate: (rand) => generateRandomText(rand, ALPHABET_POOL, 0) },
-        { generate: (rand) => generateRandomText(rand, KANA_POOL, 0) },
-        { generate: (rand) => generateRandomText(rand, KANJI_POOL, 0) },
+        { generate: (rand) => generateRandomText(rand, ALPHABET_POOL, 0, LATIN_SEPARATORS) },
+        { generate: (rand) => generateRandomText(rand, KANA_POOL, 0, JAPANESE_SEPARATORS) },
+        { generate: (rand) => generateRandomText(rand, KANJI_POOL, 0, JAPANESE_SEPARATORS) },
         { generate: generateRedactedText },
         { generate: generateReferenceText, linkReferences: true },
     ];
@@ -138,11 +142,19 @@
         return list[Math.floor(rand() * list.length)];
     }
 
-    function generateRandomText(rand, charPool, wordProbability) {
+    function generateRandomText(rand, charPool, wordProbability, separators = null) {
         const len = MIN_LEN + Math.floor(rand() * (MAX_LEN - MIN_LEN + 1));
         let out = '';
+        let canSeparate = false;
         for (let i = 0; i < len; i++) {
+            // 区切りは先頭・末尾に置かず、連続もさせない
+            if (separators && canSeparate && i < len - 1 && rand() < separators.probability) {
+                out += pick(rand, separators.list);
+                canSeparate = false;
+                continue;
+            }
             out += rand() < wordProbability ? pick(rand, WORD_LIST) : pick(rand, charPool);
+            canSeparate = true;
         }
         return out;
     }
