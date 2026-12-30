@@ -148,6 +148,10 @@ body {
     color: var(--color-text);
 }
 
+.clause-ref {
+    color: var(--color-accent);
+}
+
 .clause-controls {
     display: flex;
     align-items: center;
